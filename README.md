@@ -1,18 +1,18 @@
 # ci
 
-Shared CI workflows and Nix flake parts for tetra-fox's Rust repositories.
+The CI workflows and Nix flake parts my Rust repos share.
 
-## Choices
+## What I use
 
 | What | Choice |
 |---|---|
-| Rust | the version in each repo's `rust-toolchain.toml`, through rust-overlay |
-| nixpkgs | nixos-unstable, pinned by this flake's lock |
+| Rust | whatever each repo's `rust-toolchain.toml` says, through rust-overlay |
+| nixpkgs | nixos-unstable, pinned once here so every repo gets the same one |
 | Nix formatter | alejandra |
-| Task runner | just. `just ci` is a repo's gate |
+| Task runner | just. `just ci` is the gate in every repo |
 | Action pins | by commit, with the version in a comment |
-| Dependency bumps | dependabot weekly, cargo PRs auto-merged after ci |
-| Releases | a `v*` tag makes a draft, published by hand |
+| Dependency bumps | dependabot weekly. I let cargo PRs auto-merge after ci, everything else I review |
+| Releases | a `v*` tag makes a draft, and I publish it by hand |
 
 ## Flake (`ci.lib`)
 
@@ -30,7 +30,7 @@ Shared CI workflows and Nix flake parts for tetra-fox's Rust repositories.
 
 ## Workflows
 
-Called as `uses: tetra-fox/ci/.github/workflows/<name>.yml@<commit> # <version>`.
+I call them as `uses: tetra-fox/ci/.github/workflows/<name>.yml@<commit> # <version>`.
 
 | Workflow | Does | Inputs |
 |---|---|---|
