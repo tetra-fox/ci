@@ -1,0 +1,35 @@
+# a draft GitHub release for the tag, to be published by hand. a tag such as v0.2.0-rc1 is
+# drafted as a prerelease, which is never marked latest
+name: draft-release
+
+on:
+  workflow_call:
+    inputs:
+      files:
+        description: the files to attach, a glob over the downloaded artifacts; none when empty
+        type: string
+        default: ""
+      artifacts:
+        description: the artifacts to download, a name pattern; every one of the run's when empty
+        type: string
+        default: ""
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - if: inputs.files != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ inputs.artifacts }}
+          merge-multiple: true
+      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          files: ${{ inputs.files }}
+          fail_on_unmatched_files: ${{ inputs.files != '' }}
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
