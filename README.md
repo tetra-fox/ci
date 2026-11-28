@@ -36,7 +36,7 @@ uses: tetra-fox/ci/.github/workflows/check.yml@main
 
 | Workflow | Description | Inputs |
 |---|---|---|
-| `check.yml` | `just <recipe>` in a dev shell, as the check `<job> / ci` | `recipe`, `shell`, `env`, `timeout-minutes` |
+| `check.yml` | `just <recipe>` in a dev shell, as the check `<job> / ci`, with Nix, cargo and pnpm caches | `recipe`, `shell`, `env`, `timeout-minutes`, `cargo-workspaces`, `pnpm` |
 | `release-check.yml` | tag against manifest version, `just ci`, `just publish-check` | `publish-check`, `env`, `timeout-minutes` |
 | `rust-binaries.yml` | binaries for Linux, Windows and macOS, amd64 and arm64, plus universal macOS | none |
 | `plugin-bundles.yml` | VST3 and CLAP bundles, one zip per platform | `plugin` |

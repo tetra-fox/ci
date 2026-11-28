@@ -1,5 +1,6 @@
 # `just <recipe>` in the caller's dev shell, the gate a repository's ci.yml calls. the check it
-# reports is named `<caller job> / ci`
+# reports is named `<caller job> / ci`. the caches are saved from main only, and pull requests
+# read main's
 name: check
 
 on:
@@ -20,6 +21,14 @@ on:
       timeout-minutes:
         type: number
         default: 30
+      cargo-workspaces:
+        description: the cargo workspaces whose target directories are cached, as rust-cache takes them
+        type: string
+        default: ". -> target"
+      pnpm:
+        description: cache the pnpm store the dev shell's pnpm uses
+        type: boolean
+        default: false
 
 jobs:
   ci:
@@ -42,6 +51,30 @@ jobs:
         env:
           LINES: ${{ inputs.env }}
         run: printf '%s\n' "$LINES" >> "$GITHUB_ENV"
+      # the dev shell's toolchain comes from rust-overlay, which cache.nixos.org does not have
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', '**/*.nix') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: ${{ github.ref == 'refs/heads/main' }}
+      # rust-cache keys on the runner's own rustc, so the pinned toolchain goes in the key
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ${{ inputs.cargo-workspaces }}
+          key: ${{ hashFiles('rust-toolchain.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Find the pnpm store
+        if: inputs.pnpm
+        id: pnpm
+        env:
+          DEV_SHELL: ${{ inputs.shell }}
+        run: echo "store=$(nix develop ".#$DEV_SHELL" -c pnpm store path)" >> "$GITHUB_OUTPUT"
+      - if: inputs.pnpm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm.outputs.store }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       # split on spaces, so that "lint test" runs two recipes
       - run: |
           read -ra recipes <<< "$RECIPE"
@@ -49,3 +82,8 @@ jobs:
         env:
           DEV_SHELL: ${{ inputs.shell }}
           RECIPE: ${{ inputs.recipe }}
+      - if: inputs.pnpm && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm.outputs.store }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
