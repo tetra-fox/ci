@@ -1,6 +1,6 @@
 # ci
 
-The CI workflows and Nix flake parts my Rust repos share.
+The CI workflows and Nix flake parts my Rust repos share. Unversioned, and made for my repos only.
 
 ## Toolchain
 
@@ -10,7 +10,7 @@ The CI workflows and Nix flake parts my Rust repos share.
 | nixpkgs | nixos-unstable, pinned once here for every repo |
 | Nix formatter | alejandra |
 | Task runner | just, with `just ci` as each repo's gate |
-| Action pins | commit hashes, version in a comment |
+| Action pins | third-party actions by commit hash, version in a comment; this repo at `main` |
 | Dependency bumps | weekly dependabot, cargo PRs auto-merged after ci |
 | Releases | a draft from each `v*` tag, published by hand |
 
@@ -31,7 +31,7 @@ The CI workflows and Nix flake parts my Rust repos share.
 ## Workflows
 
 ```yaml
-uses: tetra-fox/ci/.github/workflows/check.yml@<commit> # v0.1.0
+uses: tetra-fox/ci/.github/workflows/check.yml@main
 ```
 
 | Workflow | Description | Inputs |
