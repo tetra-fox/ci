@@ -1,0 +1,48 @@
+# the checks a v* tag passes before its release is drafted: the tag names the manifest's version,
+# `just ci`, and `just publish-check` for a crate published to crates.io
+name: release-check
+
+on:
+  workflow_call:
+    inputs:
+      publish-check:
+        description: also run `just publish-check`
+        type: boolean
+        default: false
+      env:
+        description: KEY=VALUE lines set for the run
+        type: string
+        default: ""
+      timeout-minutes:
+        type: number
+        default: 30
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    # the checks run every dependency's code, so they get a read-only token
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          extra_nix_config: access-tokens = github.com=${{ github.token }}
+      - name: Set the environment
+        if: inputs.env != ''
+        env:
+          LINES: ${{ inputs.env }}
+        run: printf '%s\n' "$LINES" >> "$GITHUB_ENV"
+      - name: The tag names the manifest's version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(nix develop -c cargo pkgid | sed 's/.*[#@]//')"
+          if [ "$TAG" != "v$version" ]; then
+            echo "tag $TAG does not match the manifest's version $version" >&2
+            exit 1
+          fi
+      - run: nix develop -c just ci
+      - if: inputs.publish-check
+        run: nix develop -c just publish-check

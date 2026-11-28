@@ -1,0 +1,51 @@
+# `just <recipe>` in the caller's dev shell, the gate a repository's ci.yml calls. the check it
+# reports is named `<caller job> / ci`
+name: check
+
+on:
+  workflow_call:
+    inputs:
+      recipe:
+        description: the just recipes to run, space separated
+        type: string
+        default: ci
+      shell:
+        description: the flake's dev shell to run them in
+        type: string
+        default: default
+      env:
+        description: KEY=VALUE lines set for the run
+        type: string
+        default: ""
+      timeout-minutes:
+        type: number
+        default: 30
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    # the job runs every dependency's code, so it gets a read-only token
+    permissions:
+      contents: read
+    # a newer push to a pull request replaces its run; on main each commit keeps its own result
+    concurrency:
+      group: ${{ github.workflow }}-${{ inputs.recipe }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          extra_nix_config: access-tokens = github.com=${{ github.token }}
+      - name: Set the environment
+        if: inputs.env != ''
+        env:
+          LINES: ${{ inputs.env }}
+        run: printf '%s\n' "$LINES" >> "$GITHUB_ENV"
+      # split on spaces, so that "lint test" runs two recipes
+      - run: |
+          read -ra recipes <<< "$RECIPE"
+          nix develop ".#$DEV_SHELL" -c just "${recipes[@]}"
+        env:
+          DEV_SHELL: ${{ inputs.shell }}
+          RECIPE: ${{ inputs.recipe }}
