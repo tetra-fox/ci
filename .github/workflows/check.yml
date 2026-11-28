@@ -52,10 +52,10 @@ jobs:
           LINES: ${{ inputs.env }}
         run: printf '%s\n' "$LINES" >> "$GITHUB_ENV"
       # the dev shell's toolchain comes from rust-overlay, which cache.nixos.org does not have. a
-      # hit on the key saves nothing, so the key covers every file the dev shell is made from
+      # hit on the key saves nothing, so the key covers the files that change the toolchain
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', '**/*.nix', 'rust-toolchain.toml', 'Cargo.toml') }}
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', '**/*.nix', 'rust-toolchain.toml') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-
           save: ${{ github.ref == 'refs/heads/main' }}
       # rust-cache keys on the runner's own rustc, so the pinned toolchain goes in the key
