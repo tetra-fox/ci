@@ -1,0 +1,21 @@
+name: Set up Nix
+description: Install Nix with flakes, optionally clearing the runner's disk first
+
+inputs:
+  free-disk-space:
+    description: remove the runner's preinstalled toolchains and runtimes first, for builds that outgrow its disk
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # a job that frees the disk uses no setup-* action, so the runtimes can go too
+    - if: inputs.free-disk-space == 'true'
+      uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+      with:
+        preinstalled-runtimes: true
+    - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      with:
+        extra_nix_config: |
+          experimental-features = nix-command flakes
+          access-tokens = github.com=${{ github.token }}
