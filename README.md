@@ -2,48 +2,52 @@
 
 The CI workflows and Nix flake parts my Rust repos share.
 
-## What I use
+## Toolchain
 
-| What | Choice |
+| Area | Tool |
 |---|---|
-| Rust | whatever each repo's `rust-toolchain.toml` says, through rust-overlay |
-| nixpkgs | nixos-unstable, pinned once here so every repo gets the same one |
+| Rust | each repo's `rust-toolchain.toml`, through rust-overlay |
+| nixpkgs | nixos-unstable, pinned once here for every repo |
 | Nix formatter | alejandra |
-| Task runner | just. `just ci` is the gate in every repo |
-| Action pins | by commit, with the version in a comment |
-| Dependency bumps | dependabot weekly. I let cargo PRs auto-merge after ci, everything else I review |
-| Releases | a `v*` tag makes a draft, and I publish it by hand |
+| Task runner | just, with `just ci` as each repo's gate |
+| Action pins | commit hashes, version in a comment |
+| Dependency bumps | weekly dependabot, cargo PRs auto-merged after ci |
+| Releases | a draft from each `v*` tag, published by hand |
 
-## Flake (`ci.lib`)
+## Flake
 
-| Name | Gives |
+| Function | Description |
 |---|---|
-| `systems` | x86_64-linux, aarch64-linux, aarch64-darwin |
-| `linux` | x86_64-linux, aarch64-linux |
-| `eachSystem systems f` | `f pkgs` per system, with rust-overlay |
-| `toolchain pkgs file` | the Rust a `rust-toolchain.toml` names |
-| `msrv pkgs cargoToml` | the Rust of the manifest's `rust-version` |
-| `nightly pkgs` | latest nightly with `rust-src`, for cargo-fuzz |
-| `mingw pkgs` | `{ packages; env; }` for an `x86_64-pc-windows-gnu` build |
-| `windowLibs pkgs` | the vulkan and X11 library path a window needs |
-| `formatter` | alejandra |
+| `ci.lib.systems` | x86_64-linux, aarch64-linux, aarch64-darwin |
+| `ci.lib.linux` | x86_64-linux, aarch64-linux |
+| `ci.lib.eachSystem systems f` | `f pkgs` per system, with rust-overlay |
+| `ci.lib.toolchain pkgs file` | the Rust a `rust-toolchain.toml` names |
+| `ci.lib.msrv pkgs cargoToml` | the Rust of the manifest's `rust-version` |
+| `ci.lib.nightly pkgs` | latest nightly with `rust-src`, for cargo-fuzz |
+| `ci.lib.mingw pkgs` | `{ packages; env; }` for an `x86_64-pc-windows-gnu` build |
+| `ci.lib.windowLibs pkgs` | the Vulkan and X11 library path for a window |
+| `ci.formatter` | alejandra |
 
 ## Workflows
 
-I call them as `uses: tetra-fox/ci/.github/workflows/<name>.yml@<commit> # <version>`.
+```yaml
+uses: tetra-fox/ci/.github/workflows/check.yml@<commit> # v0.1.0
+```
 
-| Workflow | Does | Inputs |
+| Workflow | Description | Inputs |
 |---|---|---|
-| `check.yml` | `just <recipe>` in a dev shell, check named `<job> / ci` | `recipe`, `shell`, `env`, `timeout-minutes` |
-| `release-check.yml` | tag matches version, `just ci`, `just publish-check` | `publish-check`, `env`, `timeout-minutes` |
-| `rust-binaries.yml` | binaries for Linux, Windows, macOS on amd64 and arm64, plus universal macOS | none |
+| `check.yml` | `just <recipe>` in a dev shell, as the check `<job> / ci` | `recipe`, `shell`, `env`, `timeout-minutes` |
+| `release-check.yml` | tag against manifest version, `just ci`, `just publish-check` | `publish-check`, `env`, `timeout-minutes` |
+| `rust-binaries.yml` | binaries for Linux, Windows and macOS, amd64 and arm64, plus universal macOS | none |
 | `plugin-bundles.yml` | VST3 and CLAP bundles, one zip per platform | `plugin` |
 | `draft-release.yml` | draft GitHub release with generated notes | `files`, `artifacts` |
 | `dependabot-merge.yml` | auto-merge for dependabot cargo PRs | none |
 
-| Action | Does |
+## Actions
+
+| Action | Description |
 |---|---|
-| `setup-nix` | installs Nix, `free-disk-space: "true"` clears the runner first |
+| `setup-nix` | Nix with flakes; `free-disk-space: "true"` clears the runner first |
 
 ## License
 
