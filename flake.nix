@@ -1,0 +1,91 @@
+{
+  description = "Dev shell parts and the formatter shared by tetra-fox's Rust repositories";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = {
+    nixpkgs,
+    rust-overlay,
+    ...
+  }: let
+    inherit (nixpkgs) lib;
+    systems = [
+      "x86_64-linux"
+      "aarch64-linux"
+      "aarch64-darwin"
+    ];
+    pkgsFor = system:
+      import nixpkgs {
+        inherit system;
+        overlays = [rust-overlay.overlays.default];
+      };
+    eachSystem = systems: f: lib.genAttrs systems (system: f (pkgsFor system));
+  in {
+    lib = {
+      inherit systems eachSystem;
+      linux = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+
+      # the toolchain a rust-toolchain.toml names
+      toolchain = pkgs: file: pkgs.rust-bin.fromRustupToolchainFile file;
+
+      # the oldest Rust a manifest's rust-version promises, which rust-overlay names in full
+      msrv = pkgs: cargoToml: let
+        version = (lib.importTOML cargoToml).package.rust-version;
+      in
+        pkgs.rust-bin.stable.${
+          if lib.length (lib.splitString "." version) == 2
+          then "${version}.0"
+          else version
+        }.minimal;
+
+      # cargo-fuzz builds with -Zsanitizer, which only nightly accepts
+      nightly = pkgs:
+        pkgs.rust-bin.selectLatestNightlyWith (
+          toolchain: toolchain.minimal.override {extensions = ["rust-src"];}
+        );
+
+      # what an x86_64-pc-windows-gnu build links with
+      mingw = pkgs: let
+        cross = pkgs.pkgsCross.mingw-msvcrt-x86_64;
+      in {
+        packages = [cross.stdenv.cc];
+        env = {
+          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = "x86_64-w64-mingw32-gcc";
+          # rust's std for this target links libpthread, which the mingw compiler does not ship
+          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS = "-L native=${cross.windows.pthreads}/lib";
+        };
+      };
+
+      # a window and its graphics are loaded by name when it opens, so these go on LD_LIBRARY_PATH
+      windowLibs = pkgs:
+        lib.makeLibraryPath (with pkgs; [
+          vulkan-loader
+          libx11
+          libxcb
+          libxkbcommon
+        ]);
+    };
+
+    devShells = eachSystem systems (pkgs: {
+      default = pkgs.mkShell {
+        packages = with pkgs; [
+          actionlint
+          alejandra
+          just
+          git
+        ];
+      };
+    });
+
+    formatter = eachSystem systems (pkgs: pkgs.alejandra);
+  };
+}
