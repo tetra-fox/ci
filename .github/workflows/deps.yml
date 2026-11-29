@@ -1,0 +1,12 @@
+name: deps
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    uses: ./.github/workflows/dependabot-merge.yml
+    permissions:
+      contents: write
+      pull-requests: write
