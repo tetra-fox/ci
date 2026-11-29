@@ -1,0 +1,35 @@
+name: Dependabot metadata
+description: Read a dependabot pull request's metadata and whether it merges without review
+
+outputs:
+  merge:
+    description: "\"true\" for every bump but a semver major"
+    value: ${{ steps.merge.outputs.merge }}
+  package-ecosystem:
+    value: ${{ steps.bump.outputs.package-ecosystem }}
+  dependency-group:
+    value: ${{ steps.bump.outputs.dependency-group }}
+  dependency-names:
+    value: ${{ steps.bump.outputs.dependency-names }}
+  new-version:
+    value: ${{ steps.bump.outputs.new-version }}
+
+runs:
+  using: composite
+  steps:
+    - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      id: bump
+    # fetch-metadata calls a bump from one commit to another a semver major, so a flake input or
+    # git dependency moving to a new commit merges
+    - id: merge
+      shell: bash
+      env:
+        UPDATE_TYPE: ${{ steps.bump.outputs.update-type }}
+        NEW_VERSION: ${{ steps.bump.outputs.new-version }}
+      run: |
+        if [[ $UPDATE_TYPE != version-update:semver-major || $NEW_VERSION =~ ^[0-9a-f]{7,40}$ ]]; then
+          echo "merge=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "$NEW_VERSION is a semver major, left for review"
+          echo "merge=false" >> "$GITHUB_OUTPUT"
+        fi

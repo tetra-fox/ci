@@ -11,7 +11,7 @@ The CI workflows and Nix flake parts my Rust repos share. Unversioned, and made 
 | Nix formatter | alejandra |
 | Task runner | just, with `just ci` as each repo's gate |
 | Action pins | third-party actions by commit hash, version in a comment; this repo at `main` |
-| Dependency bumps | weekly dependabot, cargo PRs auto-merged after ci |
+| Dependency bumps | weekly dependabot, every PR but a semver major auto-merged after ci |
 | Releases | a draft from each `v*` tag, published by hand |
 
 ## Flake
@@ -41,13 +41,14 @@ uses: tetra-fox/ci/.github/workflows/check.yml@main
 | `rust-binaries.yml` | binaries for Linux, Windows and macOS, amd64 and arm64, plus universal macOS | none |
 | `plugin-bundles.yml` | VST3 and CLAP bundles, one zip per platform | `plugin` |
 | `draft-release.yml` | draft GitHub release with generated notes | `files`, `artifacts` |
-| `dependabot-merge.yml` | auto-merge for dependabot cargo PRs | none |
+| `dependabot-merge.yml` | auto-merge for dependabot PRs but a semver major | none |
 
 ## Actions
 
 | Action | Description |
 |---|---|
 | `setup-nix` | Nix with flakes; `free-disk-space: "true"` clears the runner first |
+| `dependabot-metadata` | a dependabot PR's metadata, and `merge` set for every bump but a semver major |
 
 ## License
 
