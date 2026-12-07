@@ -29,6 +29,10 @@ on:
         description: cache the pnpm store the dev shell's pnpm uses
         type: boolean
         default: false
+      free-disk-space:
+        description: clear the runner's preinstalled toolchains first, for builds that outgrow its disk
+        type: boolean
+        default: false
 
 jobs:
   ci:
@@ -43,9 +47,9 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - uses: tetra-fox/ci/setup-nix@main
         with:
-          extra_nix_config: access-tokens = github.com=${{ github.token }}
+          free-disk-space: ${{ inputs.free-disk-space }}
       - name: Set the environment
         if: inputs.env != ''
         env:
