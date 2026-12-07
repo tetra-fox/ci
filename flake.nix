@@ -67,6 +67,9 @@
         CC_x86_64_pc_windows_gnu = "${bin}-gcc";
         CXX_x86_64_pc_windows_gnu = "${bin}-g++";
         AR_x86_64_pc_windows_gnu = "${bin}-ar";
+        # replaces the shell's host bindgen args, whose glibc headers make int64_t a long, which
+        # is 4 bytes on windows
+        BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_gnu = "-nostdlibinc -idirafter ${lib.getDev cross.windows.mingw_w64}/include";
       };
 
       # a window and its graphics are loaded by name when it opens, so these go on LD_LIBRARY_PATH
