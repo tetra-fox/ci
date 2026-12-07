@@ -53,16 +53,20 @@
           toolchain: toolchain.minimal.override {extensions = ["rust-src"];}
         );
 
-      # what an x86_64-pc-windows-gnu build links with
+      # the environment an x86_64-pc-windows-gnu build compiles and links with. the compiler is
+      # named by path, since in a shell's packages its setup hook makes it the shell's CC and
+      # native C builds then compile against mingw's headers
       mingw = pkgs: let
         cross = pkgs.pkgsCross.mingw-msvcrt-x86_64;
+        bin = "${cross.stdenv.cc}/bin/x86_64-w64-mingw32";
       in {
-        packages = [cross.stdenv.cc];
-        env = {
-          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = "x86_64-w64-mingw32-gcc";
-          # rust's std for this target links libpthread, which the mingw compiler does not ship
-          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS = "-L native=${cross.windows.pthreads}/lib";
-        };
+        CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = "${bin}-gcc";
+        # rust's std for this target links libpthread, which the mingw compiler does not ship
+        CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS = "-L native=${cross.windows.pthreads}/lib";
+        # what cc-rs builds a dependency's C with for this target
+        CC_x86_64_pc_windows_gnu = "${bin}-gcc";
+        CXX_x86_64_pc_windows_gnu = "${bin}-g++";
+        AR_x86_64_pc_windows_gnu = "${bin}-ar";
       };
 
       # a window and its graphics are loaded by name when it opens, so these go on LD_LIBRARY_PATH

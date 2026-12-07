@@ -24,7 +24,7 @@ The CI workflows and Nix flake parts my Rust repos share. Unversioned, and made 
 | `ci.lib.toolchain pkgs file` | the Rust a `rust-toolchain.toml` names |
 | `ci.lib.msrv pkgs cargoToml` | the Rust of the manifest's `rust-version` |
 | `ci.lib.nightly pkgs` | latest nightly with `rust-src`, for cargo-fuzz |
-| `ci.lib.mingw pkgs` | `{ packages; env; }` for an `x86_64-pc-windows-gnu` build |
+| `ci.lib.mingw pkgs` | the environment an `x86_64-pc-windows-gnu` build compiles and links with |
 | `ci.lib.windowLibs pkgs` | the Vulkan and X11 library path for a window |
 | `ci.formatter` | alejandra |
 
