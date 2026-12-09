@@ -10,6 +10,10 @@ on:
         description: the just recipes to run, space separated
         type: string
         default: ci
+      runs-on:
+        description: the runner to run them on
+        type: string
+        default: ubuntu-latest
       shell:
         description: the flake's dev shell to run them in
         type: string
@@ -36,14 +40,14 @@ on:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     # the job runs every dependency's code, so it gets a read-only token
     permissions:
       contents: read
     # a newer push to a pull request replaces its run; on main each commit keeps its own result
     concurrency:
-      group: ${{ github.workflow }}-${{ inputs.recipe }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+      group: ${{ github.workflow }}-${{ inputs.recipe }}-${{ inputs.runs-on }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
