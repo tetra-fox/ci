@@ -1,10 +1,28 @@
 # the package's binary for Linux, Windows and macOS on amd64 and arm64, plus a universal macOS
-# binary, each uploaded as an artifact named `<bin>-<platform>`. no cargo cache: main never builds
-# these targets, so only the run that saved a cache could read it
+# binary, each uploaded as an artifact named `<bin>-<platform>`. the inputs leave Windows out and
+# pick the Linux libc. no cargo cache: main never builds these targets, so only the run that saved
+# a cache could read it
 name: rust-binaries
 
 on:
   workflow_call:
+    inputs:
+      windows:
+        description: build the Windows binaries
+        type: boolean
+        default: true
+      linux-libc:
+        description: the libc the Linux binaries link, musl for a static binary or gnu for one that loads system libraries
+        type: string
+        default: musl
+      features:
+        description: the cargo features to build with, comma separated
+        type: string
+        default: ""
+      apt-packages:
+        description: the packages the Linux builds install first, space separated
+        type: string
+        default: ""
     outputs:
       name:
         description: the binary's name, which every artifact starts with
@@ -18,36 +36,43 @@ jobs:
       contents: read
     outputs:
       name: ${{ steps.bin.outputs.name }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: bin
         run: |
           name="$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[0].targets[] | select(.kind == ["bin"]) | .name')"
           echo "name=$name" >> "$GITHUB_OUTPUT"
+      # a gnu binary runs on the glibc it was built with or a newer one, so it builds on the
+      # oldest runner
+      - id: matrix
+        env:
+          LIBC: ${{ inputs.linux-libc }}
+          WINDOWS: ${{ inputs.windows }}
+        run: |
+          matrix="$(jq -cn --arg libc "$LIBC" --argjson windows "$WINDOWS" '
+            ({
+              musl: {amd64: "ubuntu-latest", arm64: "ubuntu-24.04-arm"},
+              gnu: {amd64: "ubuntu-22.04", arm64: "ubuntu-22.04-arm"}
+            }[$libc] // error("linux-libc is musl or gnu, not \($libc)")) as $linux
+            | [
+              {os: $linux.amd64, target: "x86_64-unknown-linux-\($libc)", suffix: "linux-amd64"},
+              {os: $linux.arm64, target: "aarch64-unknown-linux-\($libc)", suffix: "linux-arm64"},
+              {os: "macos-latest", target: "x86_64-apple-darwin", suffix: "macos-amd64"},
+              {os: "macos-latest", target: "aarch64-apple-darwin", suffix: "macos-arm64"}
+            ]
+            + if $windows then [
+              {os: "windows-latest", target: "x86_64-pc-windows-msvc", suffix: "windows-amd64.exe"},
+              {os: "windows-latest", target: "aarch64-pc-windows-msvc", suffix: "windows-arm64.exe"}
+            ] else [] end
+            | {include: .}
+          ')"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build:
     needs: bin
     strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-musl
-            suffix: linux-amd64
-          - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-musl
-            suffix: linux-arm64
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            suffix: windows-amd64.exe
-          - os: windows-latest
-            target: aarch64-pc-windows-msvc
-            suffix: windows-arm64.exe
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            suffix: macos-amd64
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            suffix: macos-arm64
+      matrix: ${{ fromJSON(needs.bin.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -67,13 +92,18 @@ jobs:
         run: |
           rustup toolchain install
           rustup target add "$TARGET"
-      # a dependency that compiles C, such as a TLS library, needs musl-gcc for these targets
-      - name: Install musl-tools
-        if: contains(matrix.target, 'musl')
+      # a dependency that compiles C, such as a TLS library, needs musl-gcc for the musl targets
+      - name: Install the Linux build packages
+        if: runner.os == 'Linux' && (contains(matrix.target, 'musl') || inputs.apt-packages != '')
+        env:
+          PACKAGES: ${{ contains(matrix.target, 'musl') && 'musl-tools' || '' }} ${{ inputs.apt-packages }}
         run: |
+          read -ra packages <<< "$PACKAGES"
           sudo apt-get update
-          sudo apt-get install -y musl-tools
-      - run: cargo build --release --locked --target "$TARGET"
+          sudo apt-get install -y "${packages[@]}"
+      - run: cargo build --release --locked --target "$TARGET" ${FEATURES:+--features "$FEATURES"}
+        env:
+          FEATURES: ${{ inputs.features }}
       - name: Name the binary
         run: |
           src="target/$TARGET/release/$BIN"
