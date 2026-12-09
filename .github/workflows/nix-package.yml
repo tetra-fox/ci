@@ -1,0 +1,42 @@
+# `just flake-check` on each runner, which builds the flake's package as a nix user gets it, and
+# on a push sends what it built to the cachix cache that the caller's CACHIX_CACHE_NAME variable
+# names. apart from check.yml because the cache's token is on the runner: here only nix builds
+# run, and their dependencies' code stays in the sandbox
+name: nix-package
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: the runners to build on, a JSON list with one for each system the flake has
+        type: string
+        default: '["ubuntu-latest", "ubuntu-24.04-arm", "macos-latest"]'
+      timeout-minutes:
+        type: number
+        default: 30
+    secrets:
+      cachix-auth-token:
+        description: the token that writes to the cache; nothing is pushed without it
+        required: false
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        runs-on: ${{ fromJSON(inputs.runs-on) }}
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: tetra-fox/ci/setup-nix@main
+      # a pull request reads the cache and pushes nothing
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        if: vars.CACHIX_CACHE_NAME != ''
+        with:
+          name: ${{ vars.CACHIX_CACHE_NAME }}
+          authToken: ${{ secrets.cachix-auth-token }}
+          skipPush: ${{ github.event_name == 'pull_request' || secrets.cachix-auth-token == '' }}
+      - run: nix develop -c just flake-check
