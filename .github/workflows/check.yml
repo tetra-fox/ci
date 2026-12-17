@@ -26,7 +26,7 @@ on:
         type: number
         default: 30
       cargo-workspaces:
-        description: the cargo workspaces whose target directories are cached, as rust-cache takes them
+        description: the cargo workspaces whose target directories are cached, as rust-cache takes them. empty for a repository without cargo
         type: string
         default: ". -> target"
       pnpm:
@@ -37,6 +37,11 @@ on:
         description: clear the runner's preinstalled toolchains first, for builds that outgrow its disk
         type: boolean
         default: false
+    secrets:
+      # the recipes can read the key, so it is a read-only deploy key and nothing wider
+      ssh-private-key:
+        description: a deploy key for a private git+ssh flake input
+        required: false
 
 jobs:
   ci:
@@ -54,6 +59,7 @@ jobs:
       - uses: tetra-fox/ci/setup-nix@main
         with:
           free-disk-space: ${{ inputs.free-disk-space }}
+          ssh-private-key: ${{ secrets.ssh-private-key }}
       - name: Set the environment
         if: inputs.env != ''
         env:
@@ -67,7 +73,8 @@ jobs:
           restore-prefixes-first-match: nix-${{ runner.os }}-
           save: ${{ github.ref == 'refs/heads/main' }}
       # rust-cache keys on the runner's own rustc, so the pinned toolchain goes in the key
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: inputs.cargo-workspaces != ''
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: ${{ inputs.cargo-workspaces }}
           key: ${{ hashFiles('rust-toolchain.toml') }}
