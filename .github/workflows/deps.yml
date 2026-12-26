@@ -11,14 +11,7 @@ permissions: {}
 
 jobs:
   auto-merge:
-    if: github.event_name == 'pull_request'
     uses: ./.github/workflows/dependabot-merge.yml
     permissions:
       contents: write
       pull-requests: write
-  branches:
-    if: github.event_name != 'pull_request'
-    uses: ./.github/workflows/dependabot-branches.yml
-    permissions:
-      contents: write
-      pull-requests: read

@@ -42,8 +42,8 @@ uses: tetra-fox/ci/.github/workflows/check.yml@main
 | `nix-package.yml` | `just flake-check` on a runner per system, with the package pushed to the cachix cache `CACHIX_CACHE_NAME` names | `runs-on`, `timeout-minutes`, secret `cachix-auth-token` |
 | `plugin-bundles.yml` | VST3 and CLAP bundles, one zip per platform | `plugin` |
 | `draft-release.yml` | draft GitHub release with generated notes | `files`, `artifacts` |
-| `dependabot-merge.yml` | auto-merge for dependabot PRs but a semver major | none |
-| `dependabot-branches.yml` | deletes the branches of merged dependabot PRs, called on a schedule | none |
+| `dependabot-merge.yml` | auto-merge for dependabot PRs but a semver major, and the branches of merged ones deleted | `delete-branches` |
+| `dependabot-branches.yml` | deletes the branches of merged dependabot PRs, for a repo with its own merge | none |
 
 ## Actions
 

@@ -1,7 +1,7 @@
 # deletes the branches of merged dependabot pull requests. github deletes a merged branch only
 # when a person merged it, a merge made with a workflow's token starts no run to delete it from,
-# and dependabot leaves its own branch behind often enough to pile up. called on a schedule or
-# by hand
+# and dependabot leaves its own branch behind often enough to pile up. dependabot-merge.yml
+# calls this, and so does a repository with its own merge, on a schedule or by hand
 name: dependabot-branches
 
 on:

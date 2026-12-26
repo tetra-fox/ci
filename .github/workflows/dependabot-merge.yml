@@ -1,14 +1,20 @@
 # turns on github's auto-merge for a dependabot pull request in any ecosystem, which then merges
 # once the checks the branch ruleset requires pass. no pull request code runs here. a semver major
-# is left for review
+# is left for review. the merge starts no run, so a caller that also runs on a schedule has the
+# merged branches deleted soon after
 name: dependabot-merge
 
 on:
   workflow_call:
+    inputs:
+      delete-branches:
+        description: delete the branches of merged dependabot pull requests, on any event the caller runs on
+        type: boolean
+        default: true
 
 jobs:
   auto-merge:
-    if: github.actor == 'dependabot[bot]'
+    if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -22,3 +28,11 @@ jobs:
         env:
           PR: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ github.token }}
+
+  # a pull request from a fork has a token that deletes nothing
+  branches:
+    if: inputs.delete-branches && (github.event_name != 'pull_request' || github.actor == 'dependabot[bot]')
+    uses: ./.github/workflows/dependabot-branches.yml
+    permissions:
+      contents: write
+      pull-requests: read
