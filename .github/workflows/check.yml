@@ -1,6 +1,7 @@
 # `just <recipe>` in the caller's dev shell, the gate a repository's ci.yml calls. the check it
 # reports is named `<caller job> / ci`. the caches are saved from main only, and pull requests
-# read main's
+# read main's. with `artifact` the files the recipes wrote are kept as the run's artifact, for a
+# release to attach
 name: check
 
 on:
@@ -37,6 +38,14 @@ on:
         description: clear the runner's preinstalled toolchains first, for builds that outgrow its disk
         type: boolean
         default: false
+      artifact:
+        description: the name the files of `artifact-path` are uploaded under as an artifact; none when empty
+        type: string
+        default: ""
+      artifact-path:
+        description: the files the recipes wrote that the artifact holds, as upload-artifact takes them
+        type: string
+        default: ""
     secrets:
       # the recipes can read the key, so it is a read-only deploy key and nothing wider
       ssh-private-key:
@@ -103,3 +112,9 @@ jobs:
         with:
           path: ${{ steps.pnpm.outputs.store }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - if: inputs.artifact != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ inputs.artifact-path }}
+          if-no-files-found: error
