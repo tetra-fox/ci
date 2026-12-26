@@ -1,0 +1,31 @@
+# deletes the branches of merged dependabot pull requests. github deletes a merged branch only
+# when a person merged it, a merge made with a workflow's token starts no run to delete it from,
+# and dependabot leaves its own branch behind often enough to pile up. called on a schedule or
+# by hand
+name: dependabot-branches
+
+on:
+  workflow_call:
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      # a branch name can come back for a later bump, so one with an open pull request stays
+      - run: |
+          gh api "repos/$GH_REPO/branches" --paginate \
+            --jq '.[].name | select(startswith("dependabot/"))' |
+            while read -r branch; do
+              states="$(gh pr list --state all --head "$branch" --json state --jq '[.[].state] | join(" ")')"
+              if [[ " $states " == *" MERGED "* && " $states " != *" OPEN "* ]]; then
+                echo "deleting $branch"
+                gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$branch"
+              fi
+            done
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}

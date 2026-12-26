@@ -1,12 +1,24 @@
 name: deps
 
-on: pull_request
+on:
+  pull_request:
+  # after the weekly bumps have merged
+  schedule:
+    - cron: "30 12 * * *"
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   auto-merge:
+    if: github.event_name == 'pull_request'
     uses: ./.github/workflows/dependabot-merge.yml
     permissions:
       contents: write
       pull-requests: write
+  branches:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/dependabot-branches.yml
+    permissions:
+      contents: write
+      pull-requests: read

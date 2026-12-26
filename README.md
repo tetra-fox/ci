@@ -43,6 +43,7 @@ uses: tetra-fox/ci/.github/workflows/check.yml@main
 | `plugin-bundles.yml` | VST3 and CLAP bundles, one zip per platform | `plugin` |
 | `draft-release.yml` | draft GitHub release with generated notes | `files`, `artifacts` |
 | `dependabot-merge.yml` | auto-merge for dependabot PRs but a semver major | none |
+| `dependabot-branches.yml` | deletes the branches of merged dependabot PRs, called on a schedule | none |
 
 ## Actions
 
