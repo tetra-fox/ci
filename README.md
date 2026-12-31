@@ -36,7 +36,7 @@ uses: tetra-fox/ci/.github/workflows/check.yml@main
 
 | Workflow | Description | Inputs |
 |---|---|---|
-| `check.yml` | `just <recipe>` in a dev shell, as the check `<job> / ci`, with Nix, cargo and pnpm caches | `recipe`, `runs-on`, `shell`, `env`, `timeout-minutes`, `cargo-workspaces`, `pnpm`, `free-disk-space` |
+| `check.yml` | `just <recipe>` in a dev shell, as the check `<job> / ci`, with Nix, cargo and pnpm caches, and what the recipes wrote kept as an artifact | `recipe`, `runs-on`, `shell`, `env`, `timeout-minutes`, `cargo-workspaces`, `pnpm`, `free-disk-space`, `artifact`, `artifact-path`, secret `ssh-private-key` |
 | `release-check.yml` | tag against manifest version, `just ci`, `just publish-check` | `publish-check`, `env`, `timeout-minutes` |
 | `rust-binaries.yml` | binaries for Linux, Windows and macOS, amd64 and arm64, plus universal macOS | `windows`, `linux-libc`, `features`, `apt-packages` |
 | `nix-package.yml` | `just flake-check` on a runner per system, with the package pushed to the cachix cache `CACHIX_CACHE_NAME` names | `runs-on`, `timeout-minutes`, secret `cachix-auth-token` |
@@ -49,7 +49,7 @@ uses: tetra-fox/ci/.github/workflows/check.yml@main
 
 | Action | Description |
 |---|---|
-| `setup-nix` | Nix with flakes; `free-disk-space: "true"` clears the runner first |
+| `setup-nix` | Nix with flakes; `free-disk-space: "true"` clears the runner first, `ssh-private-key` loads a deploy key for a private flake input |
 | `dependabot-metadata` | a dependabot PR's metadata, and `merge` set for every bump but a semver major |
 
 ## License
