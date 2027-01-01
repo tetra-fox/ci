@@ -26,6 +26,7 @@ The CI workflows and Nix flake parts my Rust repos share. Unversioned, and made 
 | `ci.lib.nightly pkgs` | latest nightly with `rust-src`, for cargo-fuzz |
 | `ci.lib.mingw pkgs` | the environment an `x86_64-pc-windows-gnu` build compiles and links with |
 | `ci.lib.windowLibs pkgs` | the Vulkan and X11 library path for a window |
+| `ci.lib.cuda pkgs` | the CUDA toolkit's packages, with their unfree license allowed |
 | `ci.formatter` | alejandra |
 
 ## Workflows

@@ -80,6 +80,14 @@
           libxcb
           libxkbcommon
         ]);
+
+      # the CUDA toolkit is unfree, so it comes from a nixpkgs that allows that, and nothing else
+      # in a shell does
+      cuda = pkgs:
+        (import nixpkgs {
+          inherit (pkgs.stdenv.hostPlatform) system;
+          config.allowUnfree = true;
+        }).cudaPackages;
     };
 
     devShells = eachSystem systems (pkgs: {
