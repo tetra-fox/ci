@@ -30,6 +30,10 @@ on:
         description: the cargo workspaces whose target directories are cached, as rust-cache takes them. empty for a repository without cargo
         type: string
         default: ". -> target"
+      cache-path:
+        description: files to cache from each commit on main, such as a build script's output, which the cargo cache leaves out
+        type: string
+        default: ""
       pnpm:
         description: cache the pnpm store the dev shell's pnpm uses
         type: boolean
@@ -88,6 +92,13 @@ jobs:
           workspaces: ${{ inputs.cargo-workspaces }}
           key: ${{ hashFiles('rust-toolchain.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # after the cargo cache, whose target directory the files can be in
+      - if: inputs.cache-path != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.cache-path }}
+          key: files-${{ runner.os }}-${{ inputs.recipe }}-${{ github.sha }}
+          restore-keys: files-${{ runner.os }}-${{ inputs.recipe }}-
       - name: Find the pnpm store
         if: inputs.pnpm
         id: pnpm
@@ -112,6 +123,11 @@ jobs:
         with:
           path: ${{ steps.pnpm.outputs.store }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+      - if: inputs.cache-path != '' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ inputs.cache-path }}
+          key: files-${{ runner.os }}-${{ inputs.recipe }}-${{ github.sha }}
       - if: inputs.artifact != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
