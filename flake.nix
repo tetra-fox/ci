@@ -81,6 +81,13 @@
           libxkbcommon
         ]);
 
+      # the node and pnpm every site is built with. pnpm runs the version a package.json's
+      # packageManager names
+      web = pkgs: [
+        pkgs.nodejs_26
+        pkgs.pnpm
+      ];
+
       # the CUDA toolkit is unfree, so it comes from a nixpkgs that allows that, and nothing else
       # in a shell does
       cuda = pkgs:
