@@ -11,9 +11,9 @@ updates:
     groups:
       nix:
         patterns: ["*"]
-  # the workflows and the action pin each action to a commit, with its version beside it
+  # the workflows and the two actions pin each action to a commit, with its version beside it
   - package-ecosystem: github-actions
-    directories: ["/", "/setup-nix"]
+    directories: ["/", "/setup-nix", "/dependabot-metadata"]
     schedule:
       interval: weekly
     commit-message:
