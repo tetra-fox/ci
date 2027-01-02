@@ -81,9 +81,10 @@
           libxkbcommon
         ]);
 
-      # the node and pnpm every site is built with. pnpm runs the version a package.json's
+      # what every site is built and deployed with. pnpm runs the version a package.json's
       # packageManager names
       web = pkgs: [
+        pkgs.just
         pkgs.nodejs_26
         pkgs.pnpm
       ];

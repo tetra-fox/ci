@@ -1,0 +1,29 @@
+name: Deploy a Cloudflare Worker
+description: Run the repository's deploy recipe in its dev shell, logged in to Cloudflare
+
+inputs:
+  api-token:
+    description: a Cloudflare API token that can edit Workers and the site's zone
+    required: true
+  account-id:
+    description: the Cloudflare account the Worker is in
+    default: 6e2af1adf2703563e434f0880b4f69b7
+  recipe:
+    description: the just recipe that builds and deploys
+    default: deploy
+  shell:
+    description: the dev shell to run it in
+    default: default
+
+runs:
+  using: composite
+  steps:
+    - uses: tetra-fox/devkit/setup-nix@main
+    - run: nix develop ".#$DEV_SHELL" -c just "$RECIPE"
+      shell: bash
+      env:
+        DEV_SHELL: ${{ inputs.shell }}
+        RECIPE: ${{ inputs.recipe }}
+        CLOUDFLARE_API_TOKEN: ${{ inputs.api-token }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ inputs.account-id }}
+        WRANGLER_SEND_METRICS: "false"
