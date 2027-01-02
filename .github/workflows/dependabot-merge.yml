@@ -21,7 +21,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: tetra-fox/ci/dependabot-metadata@main
+      - uses: tetra-fox/devkit/dependabot-metadata@main
         id: bump
       - if: steps.bump.outputs.merge == 'true'
         run: gh pr merge "$PR" --auto --squash

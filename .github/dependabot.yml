@@ -1,7 +1,7 @@
 version: 2
 updates:
   # flake inputs are tracked by commit, so there is no major to hold back. a bump here reaches a
-  # repository when its own `ci` input is bumped
+  # repository when its own `devkit` input is bumped
   - package-ecosystem: nix
     directory: /
     schedule:

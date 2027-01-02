@@ -1,4 +1,4 @@
-# ci
+# devkit
 
 The CI workflows and Nix flake parts my Rust repos share. Unversioned, and made for my repos only.
 
@@ -18,21 +18,21 @@ The CI workflows and Nix flake parts my Rust repos share. Unversioned, and made 
 
 | Function | Description |
 |---|---|
-| `ci.lib.systems` | x86_64-linux, aarch64-linux, aarch64-darwin |
-| `ci.lib.linux` | x86_64-linux, aarch64-linux |
-| `ci.lib.eachSystem systems f` | `f pkgs` per system, with rust-overlay |
-| `ci.lib.toolchain pkgs file` | the Rust a `rust-toolchain.toml` names |
-| `ci.lib.msrv pkgs cargoToml` | the Rust of the manifest's `rust-version` |
-| `ci.lib.nightly pkgs` | latest nightly with `rust-src`, for cargo-fuzz |
-| `ci.lib.mingw pkgs` | the environment an `x86_64-pc-windows-gnu` build compiles and links with |
-| `ci.lib.windowLibs pkgs` | the Vulkan and X11 library path for a window |
-| `ci.lib.cuda pkgs` | the CUDA toolkit's packages, with their unfree license allowed |
-| `ci.formatter` | alejandra |
+| `devkit.lib.systems` | x86_64-linux, aarch64-linux, aarch64-darwin |
+| `devkit.lib.linux` | x86_64-linux, aarch64-linux |
+| `devkit.lib.eachSystem systems f` | `f pkgs` per system, with rust-overlay |
+| `devkit.lib.toolchain pkgs file` | the Rust a `rust-toolchain.toml` names |
+| `devkit.lib.msrv pkgs cargoToml` | the Rust of the manifest's `rust-version` |
+| `devkit.lib.nightly pkgs` | latest nightly with `rust-src`, for cargo-fuzz |
+| `devkit.lib.mingw pkgs` | the environment an `x86_64-pc-windows-gnu` build compiles and links with |
+| `devkit.lib.windowLibs pkgs` | the Vulkan and X11 library path for a window |
+| `devkit.lib.cuda pkgs` | the CUDA toolkit's packages, with their unfree license allowed |
+| `devkit.formatter` | alejandra |
 
 ## Workflows
 
 ```yaml
-uses: tetra-fox/ci/.github/workflows/check.yml@main
+uses: tetra-fox/devkit/.github/workflows/check.yml@main
 ```
 
 | Workflow | Description | Inputs |
