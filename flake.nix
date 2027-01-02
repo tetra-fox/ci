@@ -1,5 +1,5 @@
 {
-  description = "Dev shell parts and the formatter shared by tetra-fox's Rust repositories";
+  description = "Nix toolchains, CI workflows and deploys shared by all my repos";
 
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
