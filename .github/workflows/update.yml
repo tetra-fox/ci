@@ -1,0 +1,68 @@
+# `just <recipe>` in the caller's dev shell, for a recipe that updates something, builds it and
+# commits it, and then a push of that commit to the branch the run is on. for bumps dependabot
+# can't make. the push starts no run, so the packages go to the cachix cache that the caller's
+# CACHIX_CACHE_NAME variable names from here
+name: update
+
+on:
+  workflow_call:
+    inputs:
+      recipe:
+        description: the just recipe, with its arguments, that commits the update or leaves no commit when there is none
+        type: string
+        required: true
+      packages:
+        description: what the cache gets after an update, as the arguments `nix build` takes
+        type: string
+        required: true
+      timeout-minutes:
+        type: number
+        default: 60
+    secrets:
+      cachix-auth-token:
+        description: the token that writes to the cache, needed once CACHIX_CACHE_NAME is set
+        required: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: write
+    steps:
+      # the branch and not the run's commit, which is behind once another job of the run has pushed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: tetra-fox/ci/setup-nix@main
+      # only reads the cache, as in nix-package.yml
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        if: vars.CACHIX_CACHE_NAME != ''
+        with:
+          name: ${{ vars.CACHIX_CACHE_NAME }}
+          authToken: ${{ secrets.cachix-auth-token }}
+          skipPush: true
+      - id: update
+        env:
+          RECIPE: ${{ inputs.recipe }}
+          # update scripts read releases through gh
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          before="$(git rev-parse HEAD)"
+          read -ra recipe <<< "$RECIPE"
+          nix develop -c just "${recipe[@]}"
+          if [[ "$(git rev-parse HEAD)" != "$before" ]]; then
+            echo "committed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.update.outputs.committed == 'true'
+        run: git push
+      - name: Push the packages
+        if: vars.CACHIX_CACHE_NAME != '' && steps.update.outputs.committed == 'true'
+        env:
+          CACHE: ${{ vars.CACHIX_CACHE_NAME }}
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          read -ra packages <<< "$PACKAGES"
+          nix build --no-link --print-out-paths "${packages[@]}" | cachix push "$CACHE"

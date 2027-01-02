@@ -1,5 +1,5 @@
-# `just flake-check` on each runner, which builds the flake's package as a nix user gets it, and
-# on a push sends that package to the cachix cache that the caller's CACHIX_CACHE_NAME variable
+# `just flake-check` on each runner, which builds the flake's packages as a nix user gets them, and
+# on a push sends those packages to the cachix cache that the caller's CACHIX_CACHE_NAME variable
 # names. apart from check.yml because the cache's token is on the runner: here only nix builds
 # run, and their dependencies' code stays in the sandbox
 name: nix-package
@@ -11,6 +11,10 @@ on:
         description: the runners to build on, a JSON list with one for each system the flake has
         type: string
         default: '["ubuntu-latest", "ubuntu-24.04-arm", "macos-latest"]'
+      packages:
+        description: what the cache gets, as the arguments `nix build` takes, for a repository with more than one package
+        type: string
+        default: .#default
       timeout-minutes:
         type: number
         default: 30
@@ -41,9 +45,12 @@ jobs:
           authToken: ${{ secrets.cachix-auth-token }}
           skipPush: true
       - run: nix develop -c just flake-check
-      # the package flake-check built, which this build only names. a pull request pushes nothing
-      - name: Push the package
+      # the packages flake-check built, which this build only names. a pull request pushes nothing
+      - name: Push the packages
         if: vars.CACHIX_CACHE_NAME != '' && github.event_name != 'pull_request'
         env:
           CACHE: ${{ vars.CACHIX_CACHE_NAME }}
-        run: nix build --no-link --print-out-paths .#default | cachix push "$CACHE"
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          read -ra packages <<< "$PACKAGES"
+          nix build --no-link --print-out-paths "${packages[@]}" | cachix push "$CACHE"
